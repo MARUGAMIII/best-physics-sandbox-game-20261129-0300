@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbleworks — Physics Sandbox</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14202e; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { display: flex; flex-direction: column; height: 100vh; }
+  header { display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: #1c2b3a; color: #fff; flex: 0 0 auto; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: 0.5px; }
+  header h1 span { color: #ffd94d; }
+  #missions { display: flex; gap: 8px; }
+  .mission { background: #2a3d52; color: #dce8f2; border: 1px solid #3d556e; border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+  .mission:hover { background: #35506a; }
+  .mission.active { background: #ffd94d; color: #1c2b3a; border-color: #ffd94d; font-weight: 700; }
+  #score { margin-left: auto; font-size: 15px; color: #ffe9a8; text-align: right; }
+  #score b { color: #fff; }
+  #shots { color: #9fd8ff; font-size: 13px; margin-left: 10px; }
+  #main { display: flex; flex: 1 1 auto; min-height: 0; }
+  #toolbar { flex: 0 0 168px; background: #223344; padding: 10px 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  #toolbar h2 { color: #9fb6c9; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 2px 4px 4px; }
+  .tool { display: flex; align-items: center; gap: 8px; background: #2a3d52; color: #fff; border: 2px solid transparent; border-radius: 10px; padding: 9px 10px; font-size: 14px; cursor: pointer; text-align: left; }
+  .tool:hover { background: #35506a; }
+  .tool.active { border-color: #ffd94d; background: #3a5a76; }
+  .tool-icon { font-size: 20px; }
+  .tool-name { flex: 1; }
+  .tool-key { color: #8fa9bd; font-size: 12px; border: 1px solid #4a6378; border-radius: 4px; padding: 1px 5px; }
+  #stage { flex: 1 1 auto; position: relative; min-width: 0; background: #0e1620; display: flex; align-items: center; justify-content: center; }
+  #game { max-width: 100%; max-height: 100%; display: block; touch-action: none; cursor: crosshair; border-radius: 4px; }
+  #hint { position: absolute; left: 12px; bottom: 10px; background: rgba(10,18,28,0.75); color: #e8f2fa; font-size: 13px; padding: 6px 12px; border-radius: 999px; pointer-events: none; }
+  footer { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1c2b3a; color: #cfe0ee; font-size: 13px; }
+  footer button { background: #2a3d52; color: #fff; border: 1px solid #3d556e; border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  footer button:hover { background: #35506a; }
+  footer button.active { background: #ffd94d; color: #1c2b3a; font-weight: 700; }
+  footer label { display: flex; align-items: center; gap: 6px; }
+  #bodies, #spawned { color: #9fb6c9; }
+  #help { display: none; position: absolute; right: 14px; top: 12px; width: 320px; background: rgba(16,26,38,0.96); color: #e8f2fa; border: 1px solid #3d556e; border-radius: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.55; z-index: 5; }
+  #help.open { display: block; }
+  #help h3 { margin: 0 0 8px; color: #ffd94d; font-size: 15px; }
+  #help kbd { background: #2a3d52; border: 1px solid #4a6378; border-radius: 4px; padding: 0 5px; font-family: inherit; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🧱 TUMBLE<span>WORKS</span></h1>
+    <nav id="missions" aria-label="Game modes"></nav>
+    <div id="score">Free Play — no score, just chaos</div>
+    <div id="shots"></div>
+  </header>
+  <div id="main">
+    <aside id="toolbar" aria-label="Build toolbar"><h2>Build &amp; Spawn</h2></aside>
+    <div id="stage">
+      <canvas id="game" aria-label="Tumbleworks physics sandbox: build structures from crates, planks and balls, then knock them down"></canvas>
+      <div id="hint">Click to drop a rubber ball</div>
+      <div id="help">
+        <h3>How to play</h3>
+        <p><b>Build:</b> pick a part in the left toolbar, then click the scene to drop it. Drag with the plank tool to aim it. Balloons float up; boulders smash; bombs blast.</p>
+        <p><b>Grab:</b> pick Grab (or press <kbd>8</kbd>) and drag any body around with a spring. <kbd>9</kbd> erases.</p>
+        <p><b>Missions:</b> Tower Topple, Bridge Run and Basket Blitz score you with stars. <kbd>R</kbd> restarts the mission, <kbd>C</kbd> clears, <kbd>Space</kbd> pauses.</p>
+        <p><b>Gravity:</b> the footer slider bends the world — try the moon (0.3×) or Jupiter (2×).</p>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <button id="pauseBtn">⏸ Pause</button>
+    <button id="clearBtn">🧹 Clear</button>
+    <button id="soundBtn">🔊 Sound</button>
+    <button id="slowBtn">🐢 Slow-mo</button>
+    <label>🌍 <input id="gravity" type="range" min="0.2" max="2" step="0.1" value="1"> <span id="gravityLabel">1.0× gravity</span></label>
+    <span id="bodies"></span>
+    <span id="spawned"></span>
+    <button id="helpBtn" style="margin-left:auto">❓ How to play</button>
+  </footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
